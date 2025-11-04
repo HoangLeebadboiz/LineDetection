@@ -15,6 +15,8 @@ def line_detection(mask: np.ndarray):
         minLineLength=80,
         maxLineGap=40
     )
+    if lines is None:
+        return []
     # Reduce number of lines if too many are detected
     ys = []
     for line in lines:
@@ -38,6 +40,13 @@ def line_detection(mask: np.ndarray):
         
     return final_ys
 
+def draw_to_orin(raw_img: np.ndarray, lines: list, offset: tuple, limit: tuple) -> np.ndarray:
+    img_with_lines = raw_img.copy()
+    for y in lines:
+        y_int = int(y) + offset[1]
+        cv2.line(img_with_lines, (0 + offset[0], y_int), (limit[0] + offset[0], y_int), (0, 0, 255), 2)
+    return img_with_lines
+
 if __name__ == "__main__":
     img_path = "D:\\HoangLee\\Practice\\LineDetection\\data\\20231120_164556616.png"
     img = cv2.imread(img_path)
@@ -52,18 +61,10 @@ if __name__ == "__main__":
     upper_green = np.array([90, 255, 255])
     mask = cv2.inRange(roi, lower_green, upper_green)
     print(f"Mask shape: {mask.shape}")
-    mask_roi = mask[55:410, 0:450]
     
-    lines = line_detection(mask_roi)
+    lines = line_detection(mask)
     print(f"Detected lines: {lines}")
 
-    # Vẽ line lên ảnh màu
-    img_color = cv2.cvtColor(mask_roi, cv2.COLOR_GRAY2BGR)
-    if lines is not None:
-        for x1, y1, x2, y2 in lines[:, 0]:
-            angle = np.degrees(np.arctan2(y2 - y1, x2 - x1))
-            # Lọc các line gần nằm ngang
-            if abs(angle) < 10:
-                cv2.line(img_color, (x1, y1), (x2, y2), (0, 255, 0), 2)
-    plt.imshow(cropped_img, cmap='gray')
+    image_with_lines = draw_to_orin(img, lines, (img_roi_top_left[0], top_left[1]), (bottom_right[0], bottom_right[1]))
+    plt.imshow(image_with_lines)
     plt.show()
