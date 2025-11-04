@@ -59,7 +59,7 @@ def Sobel_line_detection(mask: np.ndarray, thresh: int):
         rho=1,
         theta=np.pi / 180,
         threshold=60,
-        minLineLength=30,
+        minLineLength=80,
         maxLineGap=50
     )
     print(f"Lines detected by HoughLinesP on Sobel: {lines}")
@@ -127,10 +127,10 @@ if __name__ == "__main__":
     lines = line_detection(mask, 5)
     print(f"Detected lines: {lines}")
     
-    thresh_roi = cv2.threshold(roi_gray, 100, 255, cv2.THRESH_BINARY)[1]
+    thresh_roi = cv2.threshold(roi_gray, 50, 255, cv2.THRESH_BINARY)[1]
     opened_roi = cv2.morphologyEx(thresh_roi, cv2.MORPH_OPEN, np.ones((10,10), np.uint8))
     
-    true_lines = line_detection(opened_roi, 10)
+    true_lines = Sobel_line_detection(opened_roi, 10)
     selected_lines = select_lines(true_lines,70)
     print(f"True lines: {true_lines}")
 
