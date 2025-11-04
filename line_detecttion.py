@@ -40,12 +40,14 @@ def line_detection(mask: np.ndarray):
         
     return final_ys
 
-def draw_to_orin(raw_img: np.ndarray, lines: list, offset: tuple, limit: tuple) -> np.ndarray:
+def draw_to_orin(raw_img: np.ndarray, lines: list, offset: tuple, limit: tuple, color: tuple) -> np.ndarray:
     img_with_lines = raw_img.copy()
     for y in lines:
         y_int = int(y) + offset[1]
-        cv2.line(img_with_lines, (0 + offset[0], y_int), (limit[0] + offset[0], y_int), (0, 0, 255), 2)
+        cv2.line(img_with_lines, (0 + offset[0], y_int), (limit[0] + offset[0], y_int), color, 2)
     return img_with_lines
+
+
 
 if __name__ == "__main__":
     img_path = "D:\\HoangLee\\Practice\\LineDetection\\data\\20231120_164556616.png"
@@ -56,15 +58,23 @@ if __name__ == "__main__":
     bottom_right = (460, 515)
     cropped_img = img[top_left[1]:bottom_right[1], top_left[0]:bottom_right[0]]
     roi = cropped_img.copy()
-    roi = cv2.cvtColor(roi, cv2.COLOR_BGR2HSV)
+    roi_hsv = cv2.cvtColor(roi, cv2.COLOR_BGR2HSV)
+    roi_gray = cv2.cvtColor(roi, cv2.COLOR_BGR2GRAY)
     lower_green = np.array([35, 40, 40])
     upper_green = np.array([90, 255, 255])
-    mask = cv2.inRange(roi, lower_green, upper_green)
+    mask = cv2.inRange(roi_hsv, lower_green, upper_green)
     print(f"Mask shape: {mask.shape}")
     
     lines = line_detection(mask)
     print(f"Detected lines: {lines}")
+    
+    thresh_roi = cv2.threshold(roi_gray, 50, 255, cv2.THRESH_BINARY)[1]
+    opened_roi = cv2.morphologyEx(thresh_roi, cv2.MORPH_OPEN, np.ones((10,10), np.uint8))
+    
+    true_lines = line_detection(opened_roi)
 
-    image_with_lines = draw_to_orin(img, lines, (img_roi_top_left[0], top_left[1]), (bottom_right[0], bottom_right[1]))
+    image_with_lines = draw_to_orin(img, lines, (img_roi_top_left[0], top_left[1]), (bottom_right[0], bottom_right[1]), (0, 0, 255))
+    image_with_lines = draw_to_orin(image_with_lines, true_lines, (img_roi_top_left[0], top_left[1]), (bottom_right[0], bottom_right[1]), (255, 0, 0))
+    image_with_lines = cv2.cvtColor(image_with_lines, cv2.COLOR_BGR2RGB)
     plt.imshow(image_with_lines)
     plt.show()
